@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Tracker System</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #a855f7;
+            --success: #22c55e;
+            --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #1f2937;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 800px;
+            padding: 20px;
+        }
+
+        /* Glassmorphism Effect */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+            transition: transform 0.3s ease;
+        }
+
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h1 { margin: 0; font-weight: 800; font-size: 2.2rem; color: #4338ca; }
+        .header p { color: #6b7280; font-size: 0.9rem; margin-top: 8px; }
+
+        .search-box {
+            display: flex;
+            gap: 12px;
+            background: #f3f4f6;
+            padding: 8px;
+            border-radius: 16px;
+        }
+
+        input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            padding: 12px 16px;
+            font-size: 1rem;
+            outline: none;
+            font-family: inherit;
+        }
+
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        button:hover {
+            background: var(--secondary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-tersedia { background: #dcfce7; color: #15803d; }
+        .status-dipinjam { background: #fee2e2; color: #b91c1c; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th { text-align: left; font-size: 0.85rem; color: #6b7280; padding: 12px; }
+        td { padding: 12px; border-top: 1px solid #f3f4f6; font-size: 0.95rem; }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(0,0,0,0.1);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        #tracker-alert {
+            display: none;
+            background: #e0e7ff;
+            color: #4338ca;
+            padding: 15px;
+            border-radius: 12px;
+            margin-top: 15px;
+            border-left: 5px solid var(--primary);
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="glass-card header">
+        <h1>📚 Book Tracker</h1>
+        <p>Cari Buku • LED Berkedip • Scan untuk Update</p>
+    </div>
+
+    <div class="glass-card">
+        <div class="search-box">
+            <input type="text" id="inputCari" placeholder="Ketik judul buku (contoh: OSN IPA)...">
+            <button onclick="cariBuku()">
+                <span>🔍</span> Cari
+            </button>
+        </div>
+        <div id="tracker-alert"></div>
+    </div>
+
+    <div class="glass-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h3 style="margin: 0;">📋 Daftar Koleksi</h3>
+            <button onclick="muatDataBuku()" style="padding: 6px 12px; font-size: 0.8rem; background: #6b7280;">🔄 Refresh</button>
+        </div>
+        <div id="tabel-buku">
+            <center><div class="loading-spinner"></div></center>
+        </div>
+    </div>
+</div>
+
+<script>
+    // PENTING: Ganti dengan URL Web App Google kamu!
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwmC7iskmEKLo_pU9eIUPgXn8wxWkOiHiH1meLN2mpcj4w5hncbtN8YOC8gFJB07ztZsg/exec";
+
+    // Muat data saat pertama kali buka
+    window.onload = muatDataBuku;
+
+    async function muatDataBuku() {
+        const container = document.getElementById('tabel-buku');
+        try {
+            const res = await fetch(`${WEB_APP_URL}?action=getBooks`);
+            const data = await res.json();
+            
+            let html = `<table>
+                <tr>
+                    <th>JUDUL</th>
+                    <th>LOKASI</th>
+                    <th>STATUS</th>
+                </tr>`;
+            
+            data.forEach(buku => {
+                const statusClass = buku.status.toLowerCase() === 'tersedia' ? 'status-tersedia' : 'status-dipinjam';
+                html += `<tr>
+                    <td><b>${buku.judul}</b></td>
+                    <td>📍 ${buku.lokasi}</td>
+                    <td><span class="status-badge ${statusClass}">${buku.status}</span></td>
+                </tr>`;
+            });
+            
+            html += `</table>`;
+            container.innerHTML = html;
+        } catch (e) {
+            container.innerHTML = "<p>Gagal memuat data.</p>";
+        }
+    }
+
+    async function cariBuku() {
+    const judul = document.getElementById('inputCari').value;
+    const btn = document.querySelector('button');
+    const alertBox = document.getElementById('tracker-alert');
+
+    if(!judul) return alert("Ketik judul dulu!");
+
+    btn.innerHTML = '<div class="loading-spinner"></div>';
+    alertBox.style.display = "none";
+    
+    try {
+        const res = await fetch(`${WEB_APP_URL}?action=searchBook&judul=${judul}`);
+        const data = await res.json();
+        
+        alertBox.style.display = "block";
+        
+        if(data.status === "searching") {
+            alertBox.style.background = "#e0e7ff"; // Biru muda
+            alertBox.style.color = "#4338ca";
+            alertBox.innerHTML = data.msg;
+        } 
+        else if(data.status === "borrowed") {
+            alertBox.style.background = "#fee2e2"; // Merah muda
+            alertBox.style.color = "#b91c1c";
+            alertBox.innerHTML = "⚠️ " + data.msg;
+        } 
+        else {
+            alertBox.style.background = "#f3f4f6";
+            alertBox.style.color = "#374151";
+            alertBox.innerHTML = "❌ Buku tidak ditemukan.";
+        }
+    } catch (e) {
+        alert("Terjadi kesalahan koneksi.");
+    }
+    
+    btn.innerHTML = '<span>🔍</span> Cari';
+    muatDataBuku(); // Refresh tabel otomatis
+}
+</script>
+
+</body>
+</html>
